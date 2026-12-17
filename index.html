@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central Kinect 3D - 5 Jogos</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: #101828; }
+    canvas { display: block; }
+
+    /* HUD */
+    #hud {
+      position: fixed; top: 16px; left: 22px; right: 22px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 5; gap: 10px;
+    }
+    .pill {
+      background: rgba(10, 15, 30, 0.76);
+      border: 2px solid rgba(255,255,255,0.3);
+      backdrop-filter: blur(8px);
+      color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 19px; font-weight: 800; letter-spacing: 0.4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .p1Text { color: #38bdf8; }
+    .p2Text { color: #e879f9; }
+    #hud.hidden { display: none; }
+
+    /* Mini-câmera */
+    #videoWrap {
+      position: fixed; bottom: 16px; right: 16px;
+      width: 190px; height: 112px; border-radius: 14px; overflow: hidden;
+      border: 3px solid rgba(255,255,255,0.65);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      z-index: 6; background: #000; transition: opacity 0.2s;
+    }
+    #videoWrap.hidden { opacity: 0; pointer-events: none; }
+    #webcam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+    /* Overlay / Menu */
+    #overlay {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(16,24,48,0.58), rgba(8,12,24,0.92));
+      color: #fff; z-index: 10; text-align: center; padding: 20px; overflow-y: auto;
+    }
+    #overlay.hidden { display: none; }
+    #overlay h1 {
+      font-size: 46px; font-weight: 900; margin-bottom: 6px;
+      background: linear-gradient(90deg, #ffe066, #38bdf8, #f472b6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #overlay p { font-size: 17px; max-width: 660px; margin-bottom: 16px; color: #e2e8f0; }
+
+    /* Seletor 1P / 2P */
+    .playerToggle {
+      display: flex; gap: 10px; background: rgba(255,255,255,0.1);
+      padding: 6px; border-radius: 999px; margin-bottom: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .toggleBtn {
+      padding: 10px 24px; border-radius: 999px; border: none;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      color: #cbd5e1; background: transparent; transition: 0.15s;
+    }
+    .toggleBtn.active {
+      background: linear-gradient(135deg, #00d4ff, #2563eb);
+      color: #fff; box-shadow: 0 4px 14px rgba(0,180,255,0.45);
+    }
+
+    .cards {
+      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+      max-width: 960px; margin-bottom: 14px;
+    }
+    .cardBtn {
+      width: 174px; padding: 16px 12px; border-radius: 20px;
+      border: 3px solid rgba(255,255,255,0.65); cursor: pointer;
+      color: #fff; font-weight: 800; font-size: 17px;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.4);
+      transition: transform 0.14s, box-shadow 0.14s;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .cardBtn:hover:not(:disabled) { transform: translateY(-5px) scale(1.04); }
+    .cardBtn:disabled { opacity: 0.5; cursor: wait; }
+    .cardBtn span.icon { font-size: 36px; }
+    .cardBtn small { font-size: 12px; font-weight: 600; opacity: 0.92; line-height: 1.25; }
+    .btnCorrida { background: linear-gradient(145deg, #00b4d8, #2563eb); }
+    .btnBoxe { background: linear-gradient(145deg, #f97316, #dc2626); }
+    .btnAlvos { background: linear-gradient(145deg, #a855f7, #ec4899); }
+    .btnTenis { background: linear-gradient(145deg, #22c55e, #15803d); }
+    .btnVolei { background: linear-gradient(145deg, #eab308, #ea580c); }
+
+    #status { margin-top: 6px; font-size: 14px; color: #93c5fd; }
+
+    #toast {
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+      font-size: 40px; font-weight: 900; color: #ffe066;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.65);
+      pointer-events: none; z-index: 8; opacity: 0; transition: opacity 0.18s;
+    }
+    #hint {
+      position: fixed; bottom: 16px; left: 22px;
+      color: rgba(255,255,255,0.85); font-size: 13px;
+      background: rgba(0,0,0,0.45); padding: 6px 12px; border-radius: 9px; z-index: 5;
+    }
+  </style>
+
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="hud" class="hidden">
+    <div class="pill" id="hudLeft">P1: 0</div>
+    <div class="pill" id="hudCenter">KINECT 3D</div>
+    <div class="pill" id="hudRight">❤️❤️❤️</div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="hint">[M] Menu • [C] Mini-câmera • Modo 2P: P1 à esquerda (Azul) e P2 à direita (Roxo)</div>
+
+  <div id="videoWrap"><video id="webcam" autoplay playsinline muted></video></div>
+
+  <div id="overlay">
+    <h1 id="titulo">CENTRAL KINECT 3D</h1>
+    <p id="subtitulo">Escolha o número de jogadores e o jogo!</p>
+
+    <div class="playerToggle">
+      <button class="toggleBtn active" id="btn1P">👤 1 JOGADOR</button>
+      <button class="toggleBtn" id="btn2P">👥 2 JOGADORES</button>
+    </div>
+
+    <div class="cards">
+      <button class="cardBtn btnCorrida" id="btnCorrida" disabled>
+        <span class="icon">🏃</span><span>CORRIDA 3D</span>
+        <small>Pule, abaixe e desvie na pista</small>
+      </button>
+      <button class="cardBtn btnBoxe" id="btnBoxe" disabled>
+        <span class="icon">🥊</span><span>BOXE 3D</span>
+        <small>1P vs Robô ou 2P duelo</small>
+      </button>
+      <button class="cardBtn btnAlvos" id="btnAlvos" disabled>
+        <span class="icon">🎯</span><span>CAÇA-ALVOS</span>
+        <small>Estoure alvos e estrelas</small>
+      </button>
+      <button class="cardBtn btnTenis" id="btnTenis" disabled>
+        <span class="icon">🎾</span><span>TÊNIS 3D</span>
+        <small>Rebata a bola com a raquete</small>
+      </button>
+      <button class="cardBtn btnVolei" id="btnVolei" disabled>
+        <span class="icon">🏐</span><span>VÔLEI 3D</span>
+        <small>Não deixe a bola cair na areia</small>
+      </button>
+    </div>
+
+    <div id="status">Iniciando câmera e MediaPipe Pose...</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs';
+
+    // ==================== ÁUDIO ====================
+    let audioCtx = null;
+    function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function beep(freq, dur = 0.08, type = 'sine', vol = 0.13) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+    const somEstrela = () => { beep(880, 0.07, 'triangle'); setTimeout(() => beep(1320, 0.09, 'triangle'), 55); };
+    const somHit = () => beep(320, 0.09, 'square', 0.12);
+    const somBola = () => beep(520, 0.08, 'sine', 0.15);
+    const somPulo = () => beep(460, 0.08, 'sine', 0.1);
+    const somBateu = () => beep(140, 0.2, 'sawtooth', 0.15);
+    const somVitoria = () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.15, 'triangle'), i * 110));
+
+    // ==================== CENA 3D ====================
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 150);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b8c40, 0.95));
+    const sun = new THREE.DirectionalLight(0xfff5d6, 1.25);
+    sun.position.set(16, 28, 12); sun.castShadow = true;
+    scene.add(sun);
+
+    const grpCorrida = new THREE.Group();
+    const grpBoxe = new THREE.Group();
+    const grpAlvos = new THREE.Group();
+    const grpTenis = new THREE.Group();
+    const grpVolei = new THREE.Group();
+    scene.add(grpCorrida, grpBoxe, grpAlvos, grpTenis, grpVolei);
+
+    // ==================== BONECO CRIANÇA 3D ====================
+    function criarBonecoCrianca(corCamisa = 0x0ea5e9, corBone = 0xffd60a) {
+      const g = new THREE.Group();
+      const matPele = new THREE.MeshStandardMaterial({ color: 0xffd1a9, roughness: 0.55 });
+      const matCamisa = new THREE.MeshStandardMaterial({ color: corCamisa, roughness: 0.4 });
+      const matBone = new THREE.MeshStandardMaterial({ color: corBone, roughness: 0.35 });
+      const matTenis = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.45 });
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 18), matPele);
+      head.position.y = 2.45; head.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matBone);
+      cap.position.y = 2.5;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.45), matBone);
+      visor.position.set(0, 2.54, -0.56);
+      g.add(head, cap, visor);
+
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.55, 6, 10), matCamisa);
+      torso.position.y = 1.48; torso.castShadow = true;
+      g.add(torso);
+
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.32), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      bag.position.set(0, 1.52, 0.44); g.add(bag);
+
+      const armGeo = new THREE.CapsuleGeometry(0.14, 0.4, 4, 8);
+      const armL = new THREE.Mesh(armGeo, matPele); armL.position.set(-0.64, 1.52, 0);
+      const armR = new THREE.Mesh(armGeo, matPele); armR.position.set(0.64, 1.52, 0);
+      g.add(armL, armR);
+
+      const legL = new THREE.Group(), legR = new THREE.Group();
+      [-0.22, 0.22].forEach((lx, i) => {
+        const lg = i === 0 ? legL : legR;
+        const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.36, 4, 8), matPele); p.position.y = -0.24;
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.46), matTenis); s.position.set(0, -0.54, -0.08);
+        lg.add(p, s); lg.position.set(lx, 0.88, 0);
+      });
+      g.add(legL, legR);
+      return { group: g, armL, armR, legL, legR, matCamisa };
+    }
+
+    const kid1 = criarBonecoCrianca(0x0ea5e9, 0xffd60a);
+    const kid2 = criarBonecoCrianca(0xa855f7, 0x4ade80);
+    kid1.group.position.set(-0.8, 0, 2.4);
+    kid2.group.position.set(0.8, 0, 2.4);
+    grpCorrida.add(kid1.group, kid2.group);
+
+    // ==================== CENÁRIO CORRIDA ====================
+    const LANE_X = [-3.0, 0, 3.0];
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(180, 220), new THREE.MeshStandardMaterial({ color: 0x3ea84b }));
+    grass.rotation.x = -Math.PI / 2; grass.position.z = -70; grpCorrida.add(grass);
+    const road = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 220), new THREE.MeshStandardMaterial({ color: 0x3b4252 }));
+    road.position.set(0, 0.02, -70); grpCorrida.add(road);
+    const stripes = [];
+    for (let z = 10; z > -110; z -= 6) {
+      [-1.5, 1.5].forEach(lx => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 2.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        s.position.set(lx, 0.1, z); grpCorrida.add(s); stripes.push(s);
+      });
+    }
+
+    // ==================== CENÁRIO BOXE ====================
+    const ring = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    ring.position.set(0, -0.25, -2); grpBoxe.add(ring);
+    [1.3, 2.3, 3.3].forEach((ry, i) => {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: i === 1 ? 0xffd60a : 0xffffff }));
+      r.position.set(0, ry, -7.6); grpBoxe.add(r);
+    });
+    const robo = new THREE.Group();
+    const matRobo = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+    const rBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.2, 1.2), matRobo); rBody.position.y = 2.0;
+    const rHead = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 1.1), matRobo); rHead.position.y = 3.7;
+    robo.add(rBody, rHead); robo.position.set(0, 0, -2.5); grpBoxe.add(robo);
+
+    // ==================== CENÁRIO CAÇA-ALVOS ====================
+    const arenaFloor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
+    arenaFloor.rotation.x = -Math.PI / 2; grpAlvos.add(arenaFloor);
+
+    // ==================== CENÁRIO TÊNIS 3D ====================
+    const tenisFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 28), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    tenisFloor.rotation.x = -Math.PI / 2; tenisFloor.receiveShadow = true; grpTenis.add(tenisFloor);
+    const tenisNet = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 0.2), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 }));
+    tenisNet.position.set(0, 0.8, 0); grpTenis.add(tenisNet);
+    const tenisBall = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshStandardMaterial({ color: 0xc6ff00, emissive: 0x4d6b00 }));
+    grpTenis.add(tenisBall);
+
+    // ==================== CENÁRIO VÔLEI 3D ====================
+    const sandFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+    sandFloor.rotation.x = -Math.PI / 2; grpVolei.add(sandFloor);
+    const voleiNet = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 }));
+    voleiNet.position.set(0, 1.6, 0); grpVolei.add(voleiNet);
+    const voleiBall = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x334155 }));
+    const voleiBand = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    voleiBall.add(voleiBand); grpVolei.add(voleiBall);
+
+    // ==================== LUVAS / RAQUETES 3D (P1 e P2) ====================
+    const gP1L = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x005577 }));
+    const gP1R = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x004466 }));
+    const gP2L = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0x701a75 }));
+    const gP2R = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x581c87 }));
+    const handsGrp = new THREE.Group();
+    handsGrp.add(gP1L, gP1R, gP2L, gP2R);
+    scene.add(handsGrp);
+
+    // ==================== ESTADO ====================
+    let modo = 'menu';
+    let numJogadores = 1;
+
+    const pData = [
+      { lane: 1, posture: 'normal', lastP: 'normal', baseY: null, l: { x: -3, y: 2.2 }, r: { x: -1, y: 2.2 }, vl: 0, vr: 0, score: 0, lives: 3, hp: 100, flash: 0 },
+      { lane: 1, posture: 'normal', lastP: 'normal', baseY: null, l: { x: 1, y: 2.2 }, r: { x: 3, y: 2.2 }, vl: 0, vr: 0, score: 0, lives: 3, hp: 100, flash: 0 }
+    ];
+
+    let obstacles = [], targets = [], speed = 20, spawnTimer = 0, timerJogo = 60;
+    let roboHp = 100, roboState = 'idle', roboTimer = 2, hitCd = 0;
+    let bPos = { x: 0, y: 3, z: 0 }, bVel = { x: 0, y: 0, z: 0 };
+
+    const elHud = document.getElementById('hud');
+    const elHudL = document.getElementById('hudLeft');
+    const elHudC = document.getElementById('hudCenter');
+    const elHudR = document.getElementById('hudRight');
+    const elOverlay = document.getElementById('overlay');
+    const elTitulo = document.getElementById('titulo');
+    const elSub = document.getElementById('subtitulo');
+    const elStatus = document.getElementById('status');
+    const elToast = document.getElementById('toast');
+    const elVideoWrap = document.getElementById('videoWrap');
+    const btns = ['btnCorrida', 'btnBoxe', 'btnAlvos', 'btnTenis', 'btnVolei'].map(id => document.getElementById(id));
+
+    document.getElementById('btn1P').addEventListener('click', () => {
+      numJogadores = 1;
+      document.getElementById('btn1P').classList.add('active');
+      document.getElementById('btn2P').classList.remove('active');
+    });
+    document.getElementById('btn2P').addEventListener('click', () => {
+      numJogadores = 2;
+      document.getElementById('btn2P').classList.add('active');
+      document.getElementById('btn1P').classList.remove('active');
+    });
+
+    function showToast(txt, col = '#ffe066') {
+      elToast.textContent = txt; elToast.style.color = col; elToast.style.opacity = '1';
+      clearTimeout(showToast._t); showToast._t = setTimeout(() => { elToast.style.opacity = '0'; }, 600);
+    }
+
+    function updateVisibility() {
+      grpCorrida.visible = (modo === 'corrida' || modo === 'menu');
+      grpBoxe.visible = (modo === 'boxe');
+      grpAlvos.visible = (modo === 'alvos');
+      grpTenis.visible = (modo === 'tenis');
+      grpVolei.visible = (modo === 'volei');
+      handsGrp.visible = (modo !== 'corrida' && modo !== 'menu');
+      gP2L.visible = gP2R.visible = (numJogadores === 2);
+      kid2.group.visible = (numJogadores === 2);
+
+      if (modo === 'corrida' || modo === 'menu') {
+        scene.background = new THREE.Color(0x64b5f6); scene.fog = new THREE.Fog(0x8ecae6, 22, 92);
+        camera.position.set(0, 4.8, 10.2); camera.lookAt(0, 1.5, -10);
+      } else if (modo === 'boxe' || modo === 'alvos') {
+        scene.background = new THREE.Color(0x1e1b4b); scene.fog = new THREE.Fog(0x1e1b4b, 20, 65);
+        camera.position.set(0, 3.4, 8.6); camera.lookAt(0, 2.5, -2);
+      } else if (modo === 'tenis') {
+        scene.background = new THREE.Color(0x38bdf8); scene.fog = new THREE.Fog(0x7dd3fc, 22, 70);
+        camera.position.set(0, 5.4, 11.5); camera.lookAt(0, 1.6, -2);
+      } else if (modo === 'volei') {
+        scene.background = new THREE.Color(0x0ea5e9); scene.fog = new THREE.Fog(0x7dd3fc, 24, 70);
+        camera.position.set(0, 4.2, 11.5); camera.lookAt(0, 2.6, 0);
+      }
+    }
+
+    function abrirMenu(t = 'CENTRAL KINECT 3D', s = 'Escolha o número de jogadores e o jogo!') {
+      modo = 'menu'; elHud.classList.add('hidden'); elOverlay.classList.remove('hidden');
+      elTitulo.textContent = t; elSub.textContent = s; updateVisibility();
+    }
+
+    function iniciar(m) {
+      ensureAudio();
+      obstacles.forEach(o => grpCorrida.remove(o.mesh)); obstacles = [];
+      targets.forEach(t => grpAlvos.remove(t.mesh)); targets = [];
+      modo = m;
+      pData.forEach(p => { p.score = 0; p.lives = 3; p.hp = 100; p.flash = 0; p.baseY = null; });
+      roboHp = 100; roboState = 'idle'; roboTimer = 2; hitCd = 0;
+      speed = 20; spawnTimer = 0.7; timerJogo = 60;
+      if (m === 'tenis') { bPos = { x: 0, y: 2.2, z: -8 }; bVel = { x: 1.5, y: 2.2, z: 9.5 }; }
+      if (m === 'volei') { bPos = { x: numJogadores === 2 ? -2.5 : 0, y: 5.5, z: 0 }; bVel = { x: 1.2, y: 2.5, z: 0 }; }
+      elOverlay.classList.add('hidden'); elHud.classList.remove('hidden');
+      updateVisibility(); updateHUD();
+    }
+
+    document.getElementById('btnCorrida').addEventListener('click', () => iniciar('corrida'));
+    document.getElementById('btnBoxe').addEventListener('click', () => iniciar('boxe'));
+    document.getElementById('btnAlvos').addEventListener('click', () => iniciar('alvos'));
+    document.getElementById('btnTenis').addEventListener('click', () => iniciar('tenis'));
+    document.getElementById('btnVolei').addEventListener('click', () => iniciar('volei'));
+
+    function updateHUD() {
+      const p1 = pData[0], p2 = pData[1];
+      if (modo === 'corrida') {
+        elHudL.innerHTML = `<span class="p1Text">P1: ${Math.floor(p1.score)}</span>${'❤️'.repeat(Math.max(0, p1.lives))}`;
+        elHudC.textContent = 'CORRIDA 3D';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.floor(p2.score)}</span>${'❤️'.repeat(Math.max(0, p2.lives))}` : '1 JOGADOR';
+      } else if (modo === 'boxe') {
+        elHudL.innerHTML = `<span class="p1Text">P1: ${Math.max(0, Math.floor(p1.hp))}%</span>`;
+        elHudC.textContent = 'BOXE 3D';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.max(0, Math.floor(p2.hp))}\%</span>` : `ROBÔ: ${Math.max(0, Math.floor(roboHp))}%`;
+      } else if (modo === 'alvos') {
+        elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`; elHudC.textContent = `⏱️ ${Math.ceil(timerJogo)}s`;
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : 'CAÇA-ALVOS';
+      } else if (modo === 'tenis') {
+        elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`;
+        elHudC.textContent = 'TÊNIS 3D';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : `⏱️ ${Math.ceil(timerJogo)}s`;
+      } else if (modo === 'volei') {
+        elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`;
+        elHudC.textContent = 'VÔLEI 3D';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : `TOQUES: ${p1.score}`; } }  function spawnObstacle() { const obsLane = Math.floor(Math.random() * 3); const r = Math.random(); const type = r < 0.42 ? 'low' : r < 0.76 ? 'high' : 'star'; let mesh; if (type === 'low') { mesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.7), new THREE.MeshStandardMaterial({ color: 0xff6b00 })); mesh.position.set(LANE_X[obsLane], 0.7, -85); } else if (type === 'high') { const g = new THREE.Group(); const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xffd60a })); bar.position.y = 2.6; g.add(bar); g.position.set(LANE_X[obsLane], 0, -85); mesh = g; } else { mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xb8860b })); mesh.position.set(LANE_X[obsLane], 1.6, -85); } grpCorrida.add(mesh); obstacles.push({ mesh, lane: obsLane, type, hit1: false, hit2: false }); }  function spawnTarget() { const dourado = Math.random() < 0.25; const mesh = new THREE.Mesh( new THREE.CylinderGeometry(dourado ? 0.6 : 0.85, dourado ? 0.6 : 0.85, 0.25, 18), new THREE.MeshStandardMaterial({ color: dourado ? 0xffd60a : 0xff477e, emissive: dourado ? 0x996600 : 0x590d22 }) ); mesh.rotation.x = Math.PI / 2; mesh.position.set((Math.random() - 0.5) * 10, 1.4 + Math.random() * 4.0, -1); grpAlvos.add(mesh); targets.push({ mesh, pontos: dourado ? 20 : 10, vida: 3.2 }); }  window.addEventListener('keydown', (e) => { if (e.key === 'c' \vert{}\vert{} e.key === 'C') elVideoWrap.classList.toggle('hidden'); if (e.key === 'm' \vert{}\vert{} e.key === 'M') abrirMenu(); if (e.key === 'ArrowLeft' \vert{}\vert{} e.key === 'a') pData[0].lane = Math.max(0, pData[0].lane - 1); if (e.key === 'ArrowRight' \vert{}\vert{} e.key === 'd') pData[0].lane = Math.min(2, pData[0].lane + 1); if (e.key === 'ArrowUp' \vert{}\vert{} e.key === 'w') { pData[0].posture = 'jump'; somPulo(); } if (e.key === 'ArrowDown' \vert{}\vert{} e.key === 's') pData[0].posture = 'duck'; }); window.addEventListener('keyup', (e) => { if (['ArrowUp', 'w', 'ArrowDown', 's'].includes(e.key)) pData[0].posture = 'normal'; });  // ==================== MEDIAPIPE (2 PESSOAS) ==================== let poseLandmarker = null; const video = document.getElementById('webcam'); let lastVideoTime = -1;  async function initAI() { try { const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } }); video.srcObject = stream; await new Promise(r => video.onloadedmetadata = r); const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'); poseLandmarker = await PoseLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 2 }); btns.forEach(b => b.disabled = false); elStatus.textContent = 'Pronto! Escolha 1P ou 2P e clique em um jogo.'; } catch (e) { btns.forEach(b => b.disabled = false); elStatus.textContent = 'Câmera não encontrada — use o teclado na Corrida 3D.'; } } initAI();  function processPoses(now, dt) { if (!poseLandmarker \vert{}\vert{} video.readyState < 2 \vert{}\vert{} video.currentTime === lastVideoTime) return; lastVideoTime = video.currentTime; const res = poseLandmarker.detectForVideo(video, now); if (!res.landmarks \vert{}\vert{} res.landmarks.length === 0) return;  // Ordena da esquerda para a direita (já espelhado) const sorted = [...res.landmarks].sort((a, b) => (1 - a[0].x) - (1 - b[0].x)); sorted.slice(0, numJogadores).forEach((lm, i) => { const p = pData[i]; const nose = lm[0]; const xEsp = 1.0 - nose.x; p.lane = xEsp < 0.36 ? 0 : xEsp > 0.64 ? 2 : 1;  if (p.baseY === null) p.baseY = nose.y; const dy = nose.y - p.baseY; if (dy < -0.065) { p.posture = 'jump'; if (p.lastP !== 'jump' && modo === 'corrida') somPulo(); } else if (dy > 0.075) p.posture = 'duck'; else { p.posture = 'normal'; p.baseY = p.baseY * 0.985 + nose.y * 0.015; } p.lastP = p.posture;  const lw = lm[15], rw = lm[16]; const nxL = (0.5 - lw.x) * 12, nyL = (1 - lw.y) * 5.8 + 0.5; const nxR = (0.5 - rw.x) * 12, nyR = (1 - rw.y) * 5.8 + 0.5; p.vl = Math.hypot(nxL - p.l.x, nyL - p.l.y) / Math.max(dt, 0.01); p.vr = Math.hypot(nxR - p.r.x, nyR - p.r.y) / Math.max(dt, 0.01); p.l = { x: nxL, y: nyL }; p.r = { x: nxR, y: nyR }; }); }  // ==================== LOOP PRINCIPAL ==================== updateVisibility(); let lastTime = performance.now();  function animate(now) { requestAnimationFrame(animate); const dt = Math.min((now - lastTime) / 1000, 0.05); lastTime = now; processPoses(now, dt);  // Atualiza luvas 3D gP1L.position.set(pData[0].l.x, pData[0].l.y, 0.5); gP1R.position.set(pData[0].r.x, pData[0].r.y, 0.5); gP2L.position.set(pData[1].l.x, pData[1].l.y, 0.5); gP2R.position.set(pData[1].r.x, pData[1].r.y, 0.5);  // Animação dos bonecos na corrida [[kid1, pData[0], 0], [kid2, pData[1], 1]].forEach(([k, p, i]) => { const off = numJogadores === 2 ? (i === 0 ? -0.55 : 0.55) : 0; k.group.position.x += (LANE_X[p.lane] + off - k.group.position.x) * Math.min(1, dt * 14); k.group.position.y += ((p.posture === 'jump' ? 2.1 : 0) - k.group.position.y) * Math.min(1, dt * 14); k.group.scale.y += ((p.posture === 'duck' ? 0.58 : 1) - k.group.scale.y) * Math.min(1, dt * 14); const t = now * 0.012 + i; k.legL.rotation.x = Math.sin(t) * 0.7; k.legR.rotation.x = -Math.sin(t) * 0.7; k.armL.rotation.x = -Math.sin(t) * 0.6; k.armR.rotation.x = Math.sin(t) * 0.6; if (p.flash > 0) { p.flash -= dt; k.matCamisa.color.setHex(0xffffff); } else k.matCamisa.color.setHex(i === 0 ? 0x0ea5e9 : 0xa855f7); });  // 1) CORRIDA 3D if (modo === 'corrida') { speed = Math.min(40, speed + dt * 0.4); stripes.forEach(s => { s.position.z += speed * dt; if (s.position.z > 12) s.position.z -= 120; }); spawnTimer -= dt; if (spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(0.7, 1.45 - (speed - 20) * 0.03); } for (let i = 0; i < numJogadores; i++) pData[i].score += dt * 10;  for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; o.mesh.position.z += speed * dt; if (o.type === 'star') o.mesh.rotation.y += dt * 3; for (let j = 0; j < numJogadores; j++) { const p = pData[j], flag = j === 0 ? 'hit1' : 'hit2'; if (!o[flag] && Math.abs(o.mesh.position.z - 2.4) < 1.1 && o.lane === p.lane) { o[flag] = true; if (o.type === 'star') { p.score += 50; somEstrela(); showToast(`P${j + 1} +50!`); }
+              else if (o.type === 'low' && p.posture !== 'jump') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); } else if (o.type === 'high' && p.posture !== 'duck') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); }
+            }
+          }
+          if (o.mesh.position.z > 12) { grpCorrida.remove(o.mesh); obstacles.splice(i, 1); }
+        }
+        if ((numJogadores === 1 && pData[0].lives <= 0) || (numJogadores === 2 && pData[0].lives <= 0 && pData[1].lives <= 0)) {
+          somVitoria(); abrirMenu('FIM DE CORRIDA!', `P1: ${Math.floor(pData[0].score)} pts${numJogadores === 2 ? `• P2: ${Math.floor(pData[1].score)} pts` : ''}`);
+        }
+        updateHUD();
+      }
+
+      // 2) BOXE 3D
+      else if (modo === 'boxe') {
+        hitCd -= dt;
+        robo.visible = (numJogadores === 1);
+        if (numJogadores === 1) {
+          roboTimer -= dt;
+          matRobo.color.setHex(roboState === 'prep' ? 0xfacc15 : 0xef4444);
+          if (roboState === 'idle' && roboTimer <= 0) { roboState = 'prep'; roboTimer = 1.0; showToast('CUIDADO!', '#facc15'); }
+          else if (roboState === 'prep' && roboTimer <= 0) {
+            roboState = 'punch'; roboTimer = 0.45;
+            if (pData[0].posture === 'duck') showToast('ESQUIVOU!', '#4ade80');
+            else { pData[0].hp -= 12; somBateu(); showToast('OPS!', '#ff5b6e'); }
+          } else if (roboState === 'punch' && roboTimer <= 0) { roboState = 'idle'; roboTimer = 1.8; }
+
+          if (hitCd <= 0 && ((Math.hypot(pData[0].l.x, pData[0].l.y - 2.8) < 2.3 && pData[0].vl > 4.5) || (Math.hypot(pData[0].r.x, pData[0].r.y - 2.8) < 2.3 && pData[0].vr > 4.5))) {
+            roboHp -= 12; hitCd = 0.35; somHit(); showToast('POW!', '#38bdf8');
+          }
+          if (roboHp <= 0 || pData[0].hp <= 0) { somVitoria(); abrirMenu(roboHp <= 0 ? 'VOCÊ VENCEU!' : 'FIM DE LUTA!', 'Quer jogar de novo?'); }
+        } else {
+          if (hitCd <= 0) {
+            const p1Hit = Math.hypot(pData[0].r.x - pData[1].l.x, pData[0].r.y - pData[1].l.y) < 1.8 && pData[0].vr > 4.5;
+            const p2Hit = Math.hypot(pData[1].l.x - pData[0].r.x, pData[1].l.y - pData[0].r.y) < 1.8 && pData[1].vl > 4.5;
+            if (p1Hit) { pData[1].hp -= 10; hitCd = 0.35; somHit(); showToast('P1 POW!', '#38bdf8'); }
+            else if (p2Hit) { pData[0].hp -= 10; hitCd = 0.35; somHit(); showToast('P2 POW!', '#e879f9'); }
+          }
+          if (pData[0].hp <= 0 || pData[1].hp <= 0) { somVitoria(); abrirMenu(pData[1].hp <= 0 ? 'P1 VENCEU!' : 'P2 VENCEU!', 'Duelo incrível!'); }
+        }
+        updateHUD();
+      }
+
+      // 3) CAÇA-ALVOS 3D
+      else if (modo === 'alvos') {
+        timerJogo -= dt; spawnTimer -= dt;
+        if (spawnTimer <= 0 && targets.length < 5) { spawnTarget(); spawnTimer = 0.75; }
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const tg = targets[i]; tg.vida -= dt; tg.mesh.rotation.z += dt * 1.5;
+          let hit = false;
+          for (let j = 0; j < numJogadores; j++) {
+            const p = pData[j];
+            if (Math.hypot(p.l.x - tg.mesh.position.x, p.l.y - tg.mesh.position.y) < 1.35 || Math.hypot(p.r.x - tg.mesh.position.x, p.r.y - tg.mesh.position.y) < 1.35) {
+              p.score += tg.pontos; somEstrela(); showToast(`P${j + 1} +${tg.pontos}!`); hit = true; break;
+            }
+          }
+          if (hit || tg.vida <= 0) { grpAlvos.remove(tg.mesh); targets.splice(i, 1); }
+        }
+        if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DE TEMPO!', `P1: ${pData[0].score} pts${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); }
+        updateHUD();
+      }
+
+      // 4) TÊNIS 3D
+      else if (modo === 'tenis') {
+        timerJogo -= dt;
+        bVel.y -= 9.8 * dt;
+        bPos.x += bVel.x * dt; bPos.y += bVel.y * dt; bPos.z += bVel.z * dt;
+        if (bPos.y < 0.45) { bPos.y = 0.45; bVel.y = Math.abs(bVel.y) * 0.88; }
+        if (Math.abs(bPos.x) > 7.5) bVel.x *= -1;
+        if (bPos.z < -10) { bPos.z = -10; bVel.z = Math.abs(bVel.z); bVel.x = (Math.random() - 0.5) * 5; }
+        if (bPos.z > 6.5) { bPos.x = 0; bPos.y = 2.8; bPos.z = -8; bVel = { x: (Math.random() - 0.5) * 4, y: 2.5, z: 9.5 }; somBateu(); showToast('FORA!', '#ff5b6e'); }
+
+        for (let j = 0; j < numJogadores; j++) {
+          const p = pData[j];
+          const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.8 && Math.abs(bPos.z - 0.5) < 2.2;
+          const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8 && Math.abs(bPos.z - 0.5) < 2.2;
+          if ((hitL || hitR) && bVel.z > 0) {
+            bVel.z = -11.5; bVel.y = 4.2; bVel.x = (Math.random() - 0.5) * 5;
+            p.score += 10; somBola(); showToast(`P${j + 1} REBATEU!`, '#4ade80'); } } tenisBall.position.set(bPos.x, bPos.y, bPos.z); if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DO TÊNIS!', `P1: ${pData[0].score} pts ${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); } updateHUD(); }  // 5) VÔLEI 3D else if (modo === 'volei') { bVel.y -= 5.6 * dt; // Gravidade mais leve para criança bPos.x += bVel.x * dt; bPos.y += bVel.y * dt; if (Math.abs(bPos.x) > 7.5) bVel.x *= -1; if (bPos.y < 0.72) { bPos.x = 0; bPos.y = 5.5; bVel = { x: (Math.random() - 0.5) * 3, y: 2.0, z: 0 }; somBateu(); showToast('CAIU!', '#ff5b6e'); } for (let j = 0; j < numJogadores; j++) { const p = pData[j]; const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.8; const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8; if ((hitL \vert{}\vert{} hitR) && bVel.y < 1.5) { bVel.y = 7.4; bVel.x = numJogadores === 2 ? (j === 0 ? 4.2 : -4.2) : (Math.random() - 0.5) * 4; p.score += 1; somBola(); showToast(`P${j + 1} TOQUE!`, '#ffe066');
+          }
+        }
+        voleiBall.position.set(bPos.x, bPos.y, 0);
+        voleiBall.rotation.z += dt * 2.5;
+        updateHUD();
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
