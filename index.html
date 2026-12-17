@@ -163,7 +163,9 @@
 
     // ==================== ÁUDIO ====================
     let audioCtx = null;
-    function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
     function beep(freq, dur = 0.08, type = 'sine', vol = 0.13) {
       if (!audioCtx) return;
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -393,15 +395,16 @@
     function updateHUD() {
       const p1 = pData[0], p2 = pData[1];
       if (modo === 'corrida') {
-        elHudL.innerHTML = `<span class="p1Text">P1: ${Math.floor(p1.score)}</span>${'❤️'.repeat(Math.max(0, p1.lives))}`;
+        elHudL.innerHTML = `<span class="p1Text">P1: ${Math.floor(p1.score)}</span> ${'❤️'.repeat(Math.max(0, p1.lives))}`;
         elHudC.textContent = 'CORRIDA 3D';
-        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.floor(p2.score)}</span>${'❤️'.repeat(Math.max(0, p2.lives))}` : '1 JOGADOR';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.floor(p2.score)}</span> ${'❤️'.repeat(Math.max(0, p2.lives))}` : '1 JOGADOR';
       } else if (modo === 'boxe') {
         elHudL.innerHTML = `<span class="p1Text">P1: ${Math.max(0, Math.floor(p1.hp))}%</span>`;
         elHudC.textContent = 'BOXE 3D';
-        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.max(0, Math.floor(p2.hp))}\%</span>` : `ROBÔ: ${Math.max(0, Math.floor(roboHp))}%`;
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.max(0, Math.floor(p2.hp))}%</span>` : `ROBÔ: ${Math.max(0, Math.floor(roboHp))}%`;
       } else if (modo === 'alvos') {
-        elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`; elHudC.textContent = `⏱️ ${Math.ceil(timerJogo)}s`;
+        elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`;
+        elHudC.textContent = `⏱️ ${Math.ceil(timerJogo)}s`;
         elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : 'CAÇA-ALVOS';
       } else if (modo === 'tenis') {
         elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`;
@@ -410,14 +413,165 @@
       } else if (modo === 'volei') {
         elHudL.innerHTML = `<span class="p1Text">P1: ${p1.score}</span>`;
         elHudC.textContent = 'VÔLEI 3D';
-        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : `TOQUES: ${p1.score}`; } }  function spawnObstacle() { const obsLane = Math.floor(Math.random() * 3); const r = Math.random(); const type = r < 0.42 ? 'low' : r < 0.76 ? 'high' : 'star'; let mesh; if (type === 'low') { mesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.7), new THREE.MeshStandardMaterial({ color: 0xff6b00 })); mesh.position.set(LANE_X[obsLane], 0.7, -85); } else if (type === 'high') { const g = new THREE.Group(); const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xffd60a })); bar.position.y = 2.6; g.add(bar); g.position.set(LANE_X[obsLane], 0, -85); mesh = g; } else { mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xb8860b })); mesh.position.set(LANE_X[obsLane], 1.6, -85); } grpCorrida.add(mesh); obstacles.push({ mesh, lane: obsLane, type, hit1: false, hit2: false }); }  function spawnTarget() { const dourado = Math.random() < 0.25; const mesh = new THREE.Mesh( new THREE.CylinderGeometry(dourado ? 0.6 : 0.85, dourado ? 0.6 : 0.85, 0.25, 18), new THREE.MeshStandardMaterial({ color: dourado ? 0xffd60a : 0xff477e, emissive: dourado ? 0x996600 : 0x590d22 }) ); mesh.rotation.x = Math.PI / 2; mesh.position.set((Math.random() - 0.5) * 10, 1.4 + Math.random() * 4.0, -1); grpAlvos.add(mesh); targets.push({ mesh, pontos: dourado ? 20 : 10, vida: 3.2 }); }  window.addEventListener('keydown', (e) => { if (e.key === 'c' \vert{}\vert{} e.key === 'C') elVideoWrap.classList.toggle('hidden'); if (e.key === 'm' \vert{}\vert{} e.key === 'M') abrirMenu(); if (e.key === 'ArrowLeft' \vert{}\vert{} e.key === 'a') pData[0].lane = Math.max(0, pData[0].lane - 1); if (e.key === 'ArrowRight' \vert{}\vert{} e.key === 'd') pData[0].lane = Math.min(2, pData[0].lane + 1); if (e.key === 'ArrowUp' \vert{}\vert{} e.key === 'w') { pData[0].posture = 'jump'; somPulo(); } if (e.key === 'ArrowDown' \vert{}\vert{} e.key === 's') pData[0].posture = 'duck'; }); window.addEventListener('keyup', (e) => { if (['ArrowUp', 'w', 'ArrowDown', 's'].includes(e.key)) pData[0].posture = 'normal'; });  // ==================== MEDIAPIPE (2 PESSOAS) ==================== let poseLandmarker = null; const video = document.getElementById('webcam'); let lastVideoTime = -1;  async function initAI() { try { const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } }); video.srcObject = stream; await new Promise(r => video.onloadedmetadata = r); const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm'); poseLandmarker = await PoseLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 2 }); btns.forEach(b => b.disabled = false); elStatus.textContent = 'Pronto! Escolha 1P ou 2P e clique em um jogo.'; } catch (e) { btns.forEach(b => b.disabled = false); elStatus.textContent = 'Câmera não encontrada — use o teclado na Corrida 3D.'; } } initAI();  function processPoses(now, dt) { if (!poseLandmarker \vert{}\vert{} video.readyState < 2 \vert{}\vert{} video.currentTime === lastVideoTime) return; lastVideoTime = video.currentTime; const res = poseLandmarker.detectForVideo(video, now); if (!res.landmarks \vert{}\vert{} res.landmarks.length === 0) return;  // Ordena da esquerda para a direita (já espelhado) const sorted = [...res.landmarks].sort((a, b) => (1 - a[0].x) - (1 - b[0].x)); sorted.slice(0, numJogadores).forEach((lm, i) => { const p = pData[i]; const nose = lm[0]; const xEsp = 1.0 - nose.x; p.lane = xEsp < 0.36 ? 0 : xEsp > 0.64 ? 2 : 1;  if (p.baseY === null) p.baseY = nose.y; const dy = nose.y - p.baseY; if (dy < -0.065) { p.posture = 'jump'; if (p.lastP !== 'jump' && modo === 'corrida') somPulo(); } else if (dy > 0.075) p.posture = 'duck'; else { p.posture = 'normal'; p.baseY = p.baseY * 0.985 + nose.y * 0.015; } p.lastP = p.posture;  const lw = lm[15], rw = lm[16]; const nxL = (0.5 - lw.x) * 12, nyL = (1 - lw.y) * 5.8 + 0.5; const nxR = (0.5 - rw.x) * 12, nyR = (1 - rw.y) * 5.8 + 0.5; p.vl = Math.hypot(nxL - p.l.x, nyL - p.l.y) / Math.max(dt, 0.01); p.vr = Math.hypot(nxR - p.r.x, nyR - p.r.y) / Math.max(dt, 0.01); p.l = { x: nxL, y: nyL }; p.r = { x: nxR, y: nyR }; }); }  // ==================== LOOP PRINCIPAL ==================== updateVisibility(); let lastTime = performance.now();  function animate(now) { requestAnimationFrame(animate); const dt = Math.min((now - lastTime) / 1000, 0.05); lastTime = now; processPoses(now, dt);  // Atualiza luvas 3D gP1L.position.set(pData[0].l.x, pData[0].l.y, 0.5); gP1R.position.set(pData[0].r.x, pData[0].r.y, 0.5); gP2L.position.set(pData[1].l.x, pData[1].l.y, 0.5); gP2R.position.set(pData[1].r.x, pData[1].r.y, 0.5);  // Animação dos bonecos na corrida [[kid1, pData[0], 0], [kid2, pData[1], 1]].forEach(([k, p, i]) => { const off = numJogadores === 2 ? (i === 0 ? -0.55 : 0.55) : 0; k.group.position.x += (LANE_X[p.lane] + off - k.group.position.x) * Math.min(1, dt * 14); k.group.position.y += ((p.posture === 'jump' ? 2.1 : 0) - k.group.position.y) * Math.min(1, dt * 14); k.group.scale.y += ((p.posture === 'duck' ? 0.58 : 1) - k.group.scale.y) * Math.min(1, dt * 14); const t = now * 0.012 + i; k.legL.rotation.x = Math.sin(t) * 0.7; k.legR.rotation.x = -Math.sin(t) * 0.7; k.armL.rotation.x = -Math.sin(t) * 0.6; k.armR.rotation.x = Math.sin(t) * 0.6; if (p.flash > 0) { p.flash -= dt; k.matCamisa.color.setHex(0xffffff); } else k.matCamisa.color.setHex(i === 0 ? 0x0ea5e9 : 0xa855f7); });  // 1) CORRIDA 3D if (modo === 'corrida') { speed = Math.min(40, speed + dt * 0.4); stripes.forEach(s => { s.position.z += speed * dt; if (s.position.z > 12) s.position.z -= 120; }); spawnTimer -= dt; if (spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(0.7, 1.45 - (speed - 20) * 0.03); } for (let i = 0; i < numJogadores; i++) pData[i].score += dt * 10;  for (let i = obstacles.length - 1; i >= 0; i--) { const o = obstacles[i]; o.mesh.position.z += speed * dt; if (o.type === 'star') o.mesh.rotation.y += dt * 3; for (let j = 0; j < numJogadores; j++) { const p = pData[j], flag = j === 0 ? 'hit1' : 'hit2'; if (!o[flag] && Math.abs(o.mesh.position.z - 2.4) < 1.1 && o.lane === p.lane) { o[flag] = true; if (o.type === 'star') { p.score += 50; somEstrela(); showToast(`P${j + 1} +50!`); }
-              else if (o.type === 'low' && p.posture !== 'jump') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); } else if (o.type === 'high' && p.posture !== 'duck') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); }
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${p2.score}</span>` : `TOQUES: ${p1.score}`;
+      }
+    }
+
+    function spawnObstacle() {
+      const obsLane = Math.floor(Math.random() * 3);
+      const r = Math.random();
+      const type = r < 0.42 ? 'low' : r < 0.76 ? 'high' : 'star';
+      let mesh;
+      if (type === 'low') {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.7), new THREE.MeshStandardMaterial({ color: 0xff6b00 }));
+        mesh.position.set(LANE_X[obsLane], 0.7, -85);
+      } else if (type === 'high') {
+        const g = new THREE.Group();
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xffd60a }));
+        bar.position.y = 2.6; g.add(bar); g.position.set(LANE_X[obsLane], 0, -85); mesh = g;
+      } else {
+        mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xb8860b }));
+        mesh.position.set(LANE_X[obsLane], 1.6, -85);
+      }
+      grpCorrida.add(mesh);
+      obstacles.push({ mesh, lane: obsLane, type, hit1: false, hit2: false });
+    }
+
+    function spawnTarget() {
+      const dourado = Math.random() < 0.25;
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(dourado ? 0.6 : 0.85, dourado ? 0.6 : 0.85, 0.25, 18),
+        new THREE.MeshStandardMaterial({ color: dourado ? 0xffd60a : 0xff477e, emissive: dourado ? 0x996600 : 0x590d22 })
+      );
+      mesh.rotation.x = Math.PI / 2;
+      mesh.position.set((Math.random() - 0.5) * 10, 1.4 + Math.random() * 4.0, -1);
+      grpAlvos.add(mesh);
+      targets.push({ mesh, pontos: dourado ? 20 : 10, vida: 3.2 });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'c' || e.key === 'C') elVideoWrap.classList.toggle('hidden');
+      if (e.key === 'm' || e.key === 'M') abrirMenu();
+      if (e.key === 'ArrowLeft' || e.key === 'a') pData[0].lane = Math.max(0, pData[0].lane - 1);
+      if (e.key === 'ArrowRight' || e.key === 'd') pData[0].lane = Math.min(2, pData[0].lane + 1);
+      if (e.key === 'ArrowUp' || e.key === 'w') { pData[0].posture = 'jump'; somPulo(); }
+      if (e.key === 'ArrowDown' || e.key === 's') pData[0].posture = 'duck';
+    });
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'w', 'ArrowDown', 's'].includes(e.key)) pData[0].posture = 'normal';
+    });
+
+    // ==================== MEDIAPIPE (2 PESSOAS) ====================
+    let poseLandmarker = null;
+    const video = document.getElementById('webcam');
+    let lastVideoTime = -1;
+
+    async function initAI() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } });
+        video.srcObject = stream;
+        await new Promise(r => video.onloadedmetadata = r);
+        const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm');
+        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+            delegate: 'CPU'
+          },
+          runningMode: 'VIDEO',
+          numPoses: 2
+        });
+        btns.forEach(b => b.disabled = false);
+        elStatus.textContent = 'Pronto! Escolha 1P ou 2P e clique em um jogo.';
+      } catch (e) {
+        btns.forEach(b => b.disabled = false);
+        elStatus.textContent = 'Câmera não encontrada — use o teclado na Corrida 3D.';
+      }
+    }
+    initAI();
+
+    function processPoses(now, dt) {
+      if (!poseLandmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+      lastVideoTime = video.currentTime;
+      const res = poseLandmarker.detectForVideo(video, now);
+      if (!res.landmarks || res.landmarks.length === 0) return;
+
+      // Ordena da esquerda para a direita (já espelhado)
+      const sorted = [...res.landmarks].sort((a, b) => (1 - a[0].x) - (1 - b[0].x));
+      sorted.slice(0, numJogadores).forEach((lm, i) => {
+        const p = pData[i];
+        const nose = lm[0];
+        const xEsp = 1.0 - nose.x;
+        p.lane = xEsp < 0.36 ? 0 : xEsp > 0.64 ? 2 : 1;
+
+        if (p.baseY === null) p.baseY = nose.y;
+        const dy = nose.y - p.baseY;
+        if (dy < -0.065) { p.posture = 'jump'; if (p.lastP !== 'jump' && modo === 'corrida') somPulo(); }
+        else if (dy > 0.075) p.posture = 'duck';
+        else { p.posture = 'normal'; p.baseY = p.baseY * 0.985 + nose.y * 0.015; }
+        p.lastP = p.posture;
+
+        const lw = lm[15], rw = lm[16];
+        const nxL = (0.5 - lw.x) * 12, nyL = (1 - lw.y) * 5.8 + 0.5;
+        const nxR = (0.5 - rw.x) * 12, nyR = (1 - rw.y) * 5.8 + 0.5;
+        p.vl = Math.hypot(nxL - p.l.x, nyL - p.l.y) / Math.max(dt, 0.01);
+        p.vr = Math.hypot(nxR - p.r.x, nyR - p.r.y) / Math.max(dt, 0.01);
+        p.l = { x: nxL, y: nyL }; p.r = { x: nxR, y: nyR };
+      });
+    }
+
+    // ==================== LOOP PRINCIPAL ====================
+    updateVisibility();
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      processPoses(now, dt);
+
+      // Atualiza luvas 3D
+      gP1L.position.set(pData[0].l.x, pData[0].l.y, 0.5);
+      gP1R.position.set(pData[0].r.x, pData[0].r.y, 0.5);
+      gP2L.position.set(pData[1].l.x, pData[1].l.y, 0.5);
+      gP2R.position.set(pData[1].r.x, pData[1].r.y, 0.5);
+
+      // Animação dos bonecos na corrida
+      [[kid1, pData[0], 0], [kid2, pData[1], 1]].forEach(([k, p, i]) => {
+        const off = numJogadores === 2 ? (i === 0 ? -0.55 : 0.55) : 0;
+        k.group.position.x += (LANE_X[p.lane] + off - k.group.position.x) * Math.min(1, dt * 14);
+        k.group.position.y += ((p.posture === 'jump' ? 2.1 : 0) - k.group.position.y) * Math.min(1, dt * 14);
+        k.group.scale.y += ((p.posture === 'duck' ? 0.58 : 1) - k.group.scale.y) * Math.min(1, dt * 14);
+        const t = now * 0.012 + i;
+        k.legL.rotation.x = Math.sin(t) * 0.7; k.legR.rotation.x = -Math.sin(t) * 0.7;
+        k.armL.rotation.x = -Math.sin(t) * 0.6; k.armR.rotation.x = Math.sin(t) * 0.6;
+        if (p.flash > 0) { p.flash -= dt; k.matCamisa.color.setHex(0xffffff); }
+        else k.matCamisa.color.setHex(i === 0 ? 0x0ea5e9 : 0xa855f7);
+      });
+
+      // 1) CORRIDA 3D
+      if (modo === 'corrida') {
+        speed = Math.min(40, speed + dt * 0.4);
+        stripes.forEach(s => { s.position.z += speed * dt; if (s.position.z > 12) s.position.z -= 120; });
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(0.7, 1.45 - (speed - 20) * 0.03); }
+        for (let i = 0; i < numJogadores; i++) pData[i].score += dt * 10;
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i]; o.mesh.position.z += speed * dt;
+          if (o.type === 'star') o.mesh.rotation.y += dt * 3;
+          for (let j = 0; j < numJogadores; j++) {
+            const p = pData[j], flag = j === 0 ? 'hit1' : 'hit2';
+            if (!o[flag] && Math.abs(o.mesh.position.z - 2.4) < 1.1 && o.lane === p.lane) {
+              o[flag] = true;
+              if (o.type === 'star') { p.score += 50; somEstrela(); showToast(`P${j + 1} +50!`); }
+              else if (o.type === 'low' && p.posture !== 'jump') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); }
+              else if (o.type === 'high' && p.posture !== 'duck') { p.lives--; p.flash = 0.35; somBateu(); showToast(`P${j + 1} OPS!`, '#ff5b6e'); }
             }
           }
           if (o.mesh.position.z > 12) { grpCorrida.remove(o.mesh); obstacles.splice(i, 1); }
         }
         if ((numJogadores === 1 && pData[0].lives <= 0) || (numJogadores === 2 && pData[0].lives <= 0 && pData[1].lives <= 0)) {
-          somVitoria(); abrirMenu('FIM DE CORRIDA!', `P1: ${Math.floor(pData[0].score)} pts${numJogadores === 2 ? `• P2: ${Math.floor(pData[1].score)} pts` : ''}`);
+          somVitoria(); abrirMenu('FIM DE CORRIDA!', `P1: ${Math.floor(pData[0].score)} pts ${numJogadores === 2 ? `• P2: ${Math.floor(pData[1].score)} pts` : ''}`);
         }
         updateHUD();
       }
@@ -467,7 +621,7 @@
           }
           if (hit || tg.vida <= 0) { grpAlvos.remove(tg.mesh); targets.splice(i, 1); }
         }
-        if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DE TEMPO!', `P1: ${pData[0].score} pts${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); }
+        if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DE TEMPO!', `P1: ${pData[0].score} pts ${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); }
         updateHUD();
       }
 
@@ -487,7 +641,31 @@
           const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8 && Math.abs(bPos.z - 0.5) < 2.2;
           if ((hitL || hitR) && bVel.z > 0) {
             bVel.z = -11.5; bVel.y = 4.2; bVel.x = (Math.random() - 0.5) * 5;
-            p.score += 10; somBola(); showToast(`P${j + 1} REBATEU!`, '#4ade80'); } } tenisBall.position.set(bPos.x, bPos.y, bPos.z); if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DO TÊNIS!', `P1: ${pData[0].score} pts ${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); } updateHUD(); }  // 5) VÔLEI 3D else if (modo === 'volei') { bVel.y -= 5.6 * dt; // Gravidade mais leve para criança bPos.x += bVel.x * dt; bPos.y += bVel.y * dt; if (Math.abs(bPos.x) > 7.5) bVel.x *= -1; if (bPos.y < 0.72) { bPos.x = 0; bPos.y = 5.5; bVel = { x: (Math.random() - 0.5) * 3, y: 2.0, z: 0 }; somBateu(); showToast('CAIU!', '#ff5b6e'); } for (let j = 0; j < numJogadores; j++) { const p = pData[j]; const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.8; const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8; if ((hitL \vert{}\vert{} hitR) && bVel.y < 1.5) { bVel.y = 7.4; bVel.x = numJogadores === 2 ? (j === 0 ? 4.2 : -4.2) : (Math.random() - 0.5) * 4; p.score += 1; somBola(); showToast(`P${j + 1} TOQUE!`, '#ffe066');
+            p.score += 10; somBola(); showToast(`P${j + 1} REBATEU!`, '#4ade80');
+          }
+        }
+        tenisBall.position.set(bPos.x, bPos.y, bPos.z);
+        if (timerJogo <= 0) { somVitoria(); abrirMenu('FIM DO TÊNIS!', `P1: ${pData[0].score} pts ${numJogadores === 2 ? `• P2: ${pData[1].score} pts` : ''}`); }
+        updateHUD();
+      }
+
+      // 5) VÔLEI 3D
+      else if (modo === 'volei') {
+        bVel.y -= 5.6 * dt;
+        bPos.x += bVel.x * dt; bPos.y += bVel.y * dt;
+        if (Math.abs(bPos.x) > 7.5) bVel.x *= -1;
+        if (bPos.y < 0.72) {
+          bPos.x = 0; bPos.y = 5.5; bVel = { x: (Math.random() - 0.5) * 3, y: 2.0, z: 0 };
+          somBateu(); showToast('CAIU!', '#ff5b6e');
+        }
+        for (let j = 0; j < numJogadores; j++) {
+          const p = pData[j];
+          const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.8;
+          const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8;
+          if ((hitL || hitR) && bVel.y < 1.5) {
+            bVel.y = 7.4;
+            bVel.x = numJogadores === 2 ? (j === 0 ? 4.2 : -4.2) : (Math.random() - 0.5) * 4;
+            p.score += 1; somBola(); showToast(`P${j + 1} TOQUE!`, '#ffe066');
           }
         }
         voleiBall.position.set(bPos.x, bPos.y, 0);
