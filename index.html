@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Central Kinect 3D - 5 Jogos</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body { overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: #101828; }
@@ -43,55 +44,62 @@
       position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       background: radial-gradient(circle at center, rgba(16,24,48,0.58), rgba(8,12,24,0.92));
-      color: #fff; z-index: 10; text-align: center; padding: 20px; overflow-y: auto;
+      color: #fff; z-index: 10; text-align: center; padding: 16px; overflow-y: auto;
     }
     #overlay.hidden { display: none; }
     #overlay h1 {
-      font-size: 46px; font-weight: 900; margin-bottom: 6px;
+      font-size: 42px; font-weight: 900; margin-bottom: 4px;
       background: linear-gradient(90deg, #ffe066, #38bdf8, #f472b6);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    #overlay p { font-size: 17px; max-width: 660px; margin-bottom: 16px; color: #e2e8f0; }
+    #overlay p { font-size: 16px; max-width: 660px; margin-bottom: 12px; color: #e2e8f0; }
 
-    /* Seletor 1P / 2P */
-    .playerToggle {
-      display: flex; gap: 10px; background: rgba(255,255,255,0.1);
-      padding: 6px; border-radius: 999px; margin-bottom: 18px;
+    /* Controles do Menu */
+    .rowControls {
+      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+      align-items: center; margin-bottom: 14px;
+    }
+    .playerToggle, .charToggle {
+      display: flex; gap: 6px; background: rgba(255,255,255,0.1);
+      padding: 5px; border-radius: 999px;
       border: 2px solid rgba(255,255,255,0.2);
     }
     .toggleBtn {
-      padding: 10px 24px; border-radius: 999px; border: none;
-      font-size: 16px; font-weight: 800; cursor: pointer;
+      padding: 8px 18px; border-radius: 999px; border: none;
+      font-size: 14px; font-weight: 800; cursor: pointer;
       color: #cbd5e1; background: transparent; transition: 0.15s;
     }
     .toggleBtn.active {
       background: linear-gradient(135deg, #00d4ff, #2563eb);
       color: #fff; box-shadow: 0 4px 14px rgba(0,180,255,0.45);
     }
+    .toggleBtn.charActive0 { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; }
+    .toggleBtn.charActive1 { background: linear-gradient(135deg, #ec4899, #a855f7); color: #fff; }
+    .toggleBtn.charActive2 { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
 
     .cards {
-      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
-      max-width: 960px; margin-bottom: 14px;
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+      max-width: 960px; margin-bottom: 12px;
     }
     .cardBtn {
-      width: 174px; padding: 16px 12px; border-radius: 20px;
+      width: 170px; padding: 14px 10px; border-radius: 20px;
       border: 3px solid rgba(255,255,255,0.65); cursor: pointer;
-      color: #fff; font-weight: 800; font-size: 17px;
+      color: #fff; font-weight: 800; font-size: 16px;
       box-shadow: 0 12px 26px rgba(0,0,0,0.4);
       transition: transform 0.14s, box-shadow 0.14s;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
     }
     .cardBtn:hover:not(:disabled) { transform: translateY(-5px) scale(1.04); }
     .cardBtn:disabled { opacity: 0.5; cursor: wait; }
-    .cardBtn span.icon { font-size: 36px; }
-    .cardBtn small { font-size: 12px; font-weight: 600; opacity: 0.92; line-height: 1.25; }
+    .cardBtn span.icon { font-size: 34px; }
+    .cardBtn small { font-size: 11px; font-weight: 600; opacity: 0.92; line-height: 1.25; }
     .btnCorrida { background: linear-gradient(145deg, #00b4d8, #2563eb); }
     .btnBoxe { background: linear-gradient(145deg, #f97316, #dc2626); }
     .btnAlvos { background: linear-gradient(145deg, #a855f7, #ec4899); }
     .btnTenis { background: linear-gradient(145deg, #22c55e, #15803d); }
     .btnVolei { background: linear-gradient(145deg, #eab308, #ea580c); }
 
-    #status { margin-top: 6px; font-size: 14px; color: #93c5fd; }
+    #status { margin-top: 4px; font-size: 14px; color: #93c5fd; }
 
     #toast {
       position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
@@ -123,17 +131,24 @@
   </div>
 
   <div id="toast"></div>
-  <div id="hint">[M] Menu • [C] Mini-câmera • Use a mão para escolher no menu ou clique com o mouse</div>
+  <div id="hint">[M] Menu • [C] Mini-câmera • Use a mão no menu ou clique com o mouse</div>
 
   <div id="videoWrap"><video id="webcam" autoplay playsinline muted></video></div>
 
   <div id="overlay">
     <h1 id="titulo">CENTRAL KINECT 3D</h1>
-    <p id="subtitulo">Escolha o número de jogadores e o jogo!</p>
+    <p id="subtitulo">Escolha o modo, seu personagem e o jogo!</p>
 
-    <div class="playerToggle">
-      <button class="toggleBtn active" id="btn1P">👤 1 JOGADOR</button>
-      <button class="toggleBtn" id="btn2P">👥 2 JOGADORES</button>
+    <div class="rowControls">
+      <div class="playerToggle">
+        <button class="toggleBtn active" id="btn1P">👤 1P</button>
+        <button class="toggleBtn" id="btn2P">👥 2P</button>
+      </div>
+      <div class="charToggle">
+        <button class="toggleBtn charActive0" id="btnChar0">🧢 Léo</button>
+        <button class="toggleBtn" id="btnChar1">🎀 Bia</button>
+        <button class="toggleBtn" id="btnChar2">🕶️ Téo</button>
+      </div>
     </div>
 
     <div class="cards">
@@ -151,7 +166,7 @@
       </button>
       <button class="cardBtn btnTenis" id="btnTenis" disabled>
         <span class="icon">🎾</span><span>TÊNIS 3D</span>
-        <small>Rebata a bola com a raquete</small>
+        <small>Rebata com a raquete 3D</small>
       </button>
       <button class="cardBtn btnVolei" id="btnVolei" disabled>
         <span class="icon">🏐</span><span>VÔLEI 3D</span>
@@ -164,7 +179,6 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs';
 
     // ==================== ÁUDIO ====================
@@ -201,13 +215,12 @@
     sun.castShadow = true;
     scene.add(sun);
 
-    // ==================== TEXTURA PROCEDURAL DA PISTA ====================
+    // ==================== TEXTURAS PROCEDURAIS ====================
     function criarTexturaPista() {
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 1800; i++) {
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)';
         ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
@@ -216,6 +229,37 @@
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(2, 20);
       return tex;
+    }
+
+    function criarTexturaQuadra() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 768;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f766e'; ctx.fillRect(0, 0, 512, 768);
+      ctx.fillStyle = '#15803d'; ctx.fillRect(48, 48, 416, 672);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
+      ctx.strokeRect(48, 48, 416, 672);
+      ctx.beginPath();
+      ctx.moveTo(48, 384); ctx.lineTo(464, 384);
+      ctx.moveTo(48, 216); ctx.lineTo(464, 216);
+      ctx.moveTo(48, 552); ctx.lineTo(464, 552);
+      ctx.moveTo(256, 216); ctx.lineTo(256, 552);
+      ctx.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function criarTexturaAreia() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(217,119,6,0.08)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+      }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10;
+      ctx.strokeRect(64, 64, 384, 384);
+      return new THREE.CanvasTexture(c);
     }
 
     // ==================== PARTÍCULAS E SCREEN SHAKE ====================
@@ -237,8 +281,7 @@
     function atualizarEfeitos(dt) {
       for (let i = particulas.length - 1; i >= 0; i--) {
         const p = particulas[i];
-        p.vida -= dt;
-        p.vel.y -= 16 * dt;
+        p.vida -= dt; p.vel.y -= 16 * dt;
         p.mesh.position.addScaledVector(p.vel, dt);
         p.mesh.scale.setScalar(Math.max(0.01, p.vida * 1.8));
         if (p.vida <= 0) { scene.remove(p.mesh); particulas.splice(i, 1); }
@@ -250,36 +293,55 @@
       }
     }
 
-    // ==================== GRUPOS DE CENA ====================
-    const grpCorrida = new THREE.Group();
-    const grpBoxe = new THREE.Group();
-    const grpAlvos = new THREE.Group();
-    const grpTenis = new THREE.Group();
-    const grpVolei = new THREE.Group();
-    scene.add(grpCorrida, grpBoxe, grpAlvos, grpTenis, grpVolei);
+    // ==================== 3 PERSONAGENS SELECIONÁVEIS ====================
+    const PERSONAGENS = [
+      { nome: 'Léo', camisa: 0x0ea5e9, bone: 0xffd60a, short: 0x1e3a8a, tenis: 0xf43f5e, pele: 0xffd1a9, mochila: 0xf97316, estilo: 'bone' },
+      { nome: 'Bia', camisa: 0xec4899, bone: 0xfde047, short: 0x7e22ce, tenis: 0xffffff, pele: 0xf5c29c, mochila: 0x38bdf8, estilo: 'laco' },
+      { nome: 'Téo', camisa: 0x22c55e, bone: 0x111827, short: 0x334155, tenis: 0xfacc15, pele: 0xd9a074, mochila: 0xef4444, estilo: 'oculos' }
+    ];
+    let charSelecionado = 0;
 
-    // ==================== BONECO CRIANÇA 3D ====================
-    function criarBonecoCrianca(corCamisa = 0x0ea5e9, corBone = 0xffd60a) {
+    function criarBonecoCrianca(cfg) {
       const g = new THREE.Group();
-      const matPele = new THREE.MeshStandardMaterial({ color: 0xffd1a9, roughness: 0.55 });
-      const matCamisa = new THREE.MeshStandardMaterial({ color: corCamisa, roughness: 0.4 });
-      const matBone = new THREE.MeshStandardMaterial({ color: corBone, roughness: 0.35 });
-      const matTenis = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.45 });
+      const matPele = new THREE.MeshStandardMaterial({ color: cfg.pele, roughness: 0.55 });
+      const matCamisa = new THREE.MeshStandardMaterial({ color: cfg.camisa, roughness: 0.4 });
+      const matBone = new THREE.MeshStandardMaterial({ color: cfg.bone, roughness: 0.35 });
+      const matShort = new THREE.MeshStandardMaterial({ color: cfg.short, roughness: 0.6 });
+      const matTenis = new THREE.MeshStandardMaterial({ color: cfg.tenis, roughness: 0.45 });
 
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 18), matPele);
       head.position.y = 2.45; head.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matBone);
-      cap.position.y = 2.5;
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.45), matBone);
-      visor.position.set(0, 2.54, -0.56);
-      g.add(head, cap, visor);
+      g.add(head);
+
+      // Acessório diferente para cada personagem
+      if (cfg.estilo === 'bone') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matBone);
+        cap.position.y = 2.5;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.45), matBone);
+        visor.position.set(0, 2.54, -0.56);
+        g.add(cap, visor);
+      } else if (cfg.estilo === 'laco') {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.63, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+        hair.position.y = 2.52;
+        const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.32, 6), matBone);
+        bowL.rotation.z = Math.PI / 2; bowL.position.set(-0.22, 3.05, 0);
+        const bowR = bowL.clone(); bowR.rotation.z = -Math.PI / 2; bowR.position.x = 0.22;
+        g.add(hair, bowL, bowR);
+      } else {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        hair.position.y = 2.52;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.24, 0.18), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        glass.position.set(0, 2.48, -0.56);
+        g.add(hair, glass);
+      }
 
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.55, 6, 10), matCamisa);
       torso.position.y = 1.48; torso.castShadow = true;
-      g.add(torso);
-
-      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.32), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
-      bag.position.set(0, 1.52, 0.44); g.add(bag);
+      const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.36, 12), matShort);
+      shorts.position.y = 1.02;
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.65, 0.32), new THREE.MeshStandardMaterial({ color: cfg.mochila }));
+      bag.position.set(0, 1.52, 0.44);
+      g.add(torso, shorts, bag);
 
       const armGeo = new THREE.CapsuleGeometry(0.14, 0.4, 4, 8);
       const armL = new THREE.Mesh(armGeo, matPele); armL.position.set(-0.64, 1.52, 0);
@@ -294,27 +356,34 @@
         lg.add(p, s); lg.position.set(lx, 0.88, 0);
       });
       g.add(legL, legR);
-      return { group: g, armL, armR, legL, legR, matCamisa };
+      return { group: g, armL, armR, legL, legR, matCamisa, corOriginal: cfg.camisa };
     }
 
-    const kid1 = criarBonecoCrianca(0x0ea5e9, 0xffd60a);
-    const kid2 = criarBonecoCrianca(0xa855f7, 0x4ade80);
+    // ==================== GRUPOS DE CENA ====================
+    const grpCorrida = new THREE.Group();
+    const grpBoxe = new THREE.Group();
+    const grpAlvos = new THREE.Group();
+    const grpTenis = new THREE.Group();
+    const grpVolei = new THREE.Group();
+    scene.add(grpCorrida, grpBoxe, grpAlvos, grpTenis, grpVolei);
+
+    let kid1 = criarBonecoCrianca(PERSONAGENS[0]);
+    let kid2 = criarBonecoCrianca(PERSONAGENS[1]);
     kid1.group.position.set(-0.8, 0, 2.4);
     kid2.group.position.set(0.8, 0, 2.4);
     grpCorrida.add(kid1.group, kid2.group);
 
-    // Opcional: carrega personagem.glb automaticamente se existir na mesma pasta
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.load('./personagem.glb', (gltf) => {
-      const m = gltf.scene;
-      m.scale.set(1.2, 1.2, 1.2);
-      m.rotation.y = Math.PI;
-      m.traverse((c) => { if (c.isMesh) c.castShadow = true; });
-      kid1.group.clear();
-      kid1.group.add(m);
-    }, undefined, () => { /* Sem personagem.glb, mantém o boneco padrão */ });
+    function recriarPersonagens() {
+      grpCorrida.remove(kid1.group, kid2.group);
+      kid1 = criarBonecoCrianca(PERSONAGENS[charSelecionado]);
+      kid2 = criarBonecoCrianca(PERSONAGENS[(charSelecionado + 1) % 3]);
+      kid1.group.position.set(-0.8, 0, 2.4);
+      kid2.group.position.set(0.8, 0, 2.4);
+      grpCorrida.add(kid1.group, kid2.group);
+      updateVisibility();
+    }
 
-    // ==================== CENÁRIO CORRIDA ====================
+    // ==================== CENÁRIO 1: CORRIDA ====================
     const LANE_X = [-3.0, 0, 3.0];
     const grass = new THREE.Mesh(new THREE.PlaneGeometry(180, 220), new THREE.MeshStandardMaterial({ color: 0x3ea84b }));
     grass.rotation.x = -Math.PI / 2; grass.position.z = -70; grpCorrida.add(grass);
@@ -327,48 +396,113 @@
         s.position.set(lx, 0.1, z); grpCorrida.add(s); stripes.push(s);
       });
     }
+    const trees = [];
+    for (let z = 5; z > -110; z -= 12) {
+      [-9.5, 9.5].forEach(tx => {
+        const tg = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x7c4a21 }));
+        tr.position.y = 1.1;
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+        cr.position.y = 3.2;
+        tg.add(tr, cr); tg.position.set(tx, 0, z);
+        grpCorrida.add(tg); trees.push(tg);
+      });
+    }
 
-    // ==================== CENÁRIO BOXE ====================
-    const ring = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    // ==================== CENÁRIO 2: BOXE (MELHORADO) ====================
+    const ring = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.7 }));
     ring.position.set(0, -0.25, -2); grpBoxe.add(ring);
+    const ringBorder = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.52, 12.4), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    ringBorder.position.set(0, -0.32, -2); grpBoxe.add(ringBorder);
+    [[-6.7, -7.7, 0xef4444], [6.7, -7.7, 0x38bdf8], [-6.7, 3.7, 0x38bdf8], [6.7, 3.7, 0xef4444]].forEach(([px, pz, col]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 4.4, 14), new THREE.MeshStandardMaterial({ color: col }));
+      post.position.set(px, 2.0, pz); grpBoxe.add(post);
+    });
     [1.3, 2.3, 3.3].forEach((ry, i) => {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: i === 1 ? 0xffd60a : 0xffffff }));
-      r.position.set(0, ry, -7.6); grpBoxe.add(r);
+      const matR = new THREE.MeshStandardMaterial({ color: i === 1 ? 0xfacc15 : 0xf8fafc });
+      const rBack = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.14, 0.14), matR); rBack.position.set(0, ry, -7.7);
+      const rL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 11.4), matR); rL.position.set(-6.7, ry, -2);
+      const rR = rL.clone(); rR.position.x = 6.7;
+      grpBoxe.add(rBack, rL, rR);
     });
     const robo = new THREE.Group();
-    const matRobo = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
-    const rBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.2, 1.2), matRobo); rBody.position.y = 2.0;
-    const rHead = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 1.1), matRobo); rHead.position.y = 3.7;
-    robo.add(rBody, rHead); robo.position.set(0, 0, -2.5); grpBoxe.add(robo);
+    const matRobo = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.4 });
+    const rTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 1.0, 8, 16), matRobo); rTorso.position.y = 2.0;
+    const rBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.32, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15 })); rBelt.position.y = 1.35;
+    const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.72, 20, 20), matRobo); rHead.position.y = 3.65;
+    const rVisor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.3, 0.35), new THREE.MeshStandardMaterial({ color: 0x1e293b })); rVisor.position.set(0, 3.7, 0.56);
+    [-0.25, 0.25].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      eye.position.set(ex, 3.7, 0.72); robo.add(eye);
+    });
+    const roboGloveL = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    roboGloveL.position.set(-1.35, 2.55, 0.95);
+    const roboGloveR = roboGloveL.clone(); roboGloveR.position.set(1.35, 2.55, 0.95);
+    robo.add(rTorso, rBelt, rHead, rVisor, roboGloveL, roboGloveR);
+    robo.position.set(0, 0, -2.5); grpBoxe.add(robo);
 
-    // ==================== CENÁRIO CAÇA-ALVOS ====================
+    // ==================== CENÁRIO 3: CAÇA-ALVOS ====================
     const arenaFloor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
     arenaFloor.rotation.x = -Math.PI / 2; grpAlvos.add(arenaFloor);
 
-    // ==================== CENÁRIO TÊNIS 3D ====================
-    const tenisFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 28), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-    tenisFloor.rotation.x = -Math.PI / 2; tenisFloor.receiveShadow = true; grpTenis.add(tenisFloor);
-    const tenisNet = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 0.2), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 }));
-    tenisNet.position.set(0, 0.8, 0); grpTenis.add(tenisNet);
-    const tenisBall = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshStandardMaterial({ color: 0xc6ff00, emissive: 0x4d6b00 }));
+    // ==================== CENÁRIO 4: TÊNIS 3D (QUADRA REAL + OPONENTE) ====================
+    const tenisFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 28), new THREE.MeshStandardMaterial({ map: criarTexturaQuadra(), roughness: 0.75 }));
+    tenisFloor.rotation.x = -Math.PI / 2; grpTenis.add(tenisFloor);
+    const tenisNet = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 1.5), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.7 }));
+    tenisNet.position.set(0, 0.75, 0);
+    const netTopTape = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    netTopTape.position.set(0, 1.5, 0);
+    [-8.3, 8.3].forEach(px => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.75, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      post.position.set(px, 0.85, 0); grpTenis.add(post);
+    });
+    grpTenis.add(tenisNet, netTopTape);
+    const tenisBall = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), new THREE.MeshStandardMaterial({ color: 0xc6ff00, emissive: 0x4d6b00 }));
     grpTenis.add(tenisBall);
+    const tenisBot = criarBonecoCrianca(PERSONAGENS[2]);
+    tenisBot.group.position.set(0, 0, -9.5);
+    tenisBot.group.rotation.y = Math.PI;
+    grpTenis.add(tenisBot.group);
 
-    // ==================== CENÁRIO VÔLEI 3D ====================
-    const sandFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+    // ==================== CENÁRIO 5: VÔLEI 3D ====================
+    const sandFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ map: criarTexturaAreia(), roughness: 0.9 }));
     sandFloor.rotation.x = -Math.PI / 2; grpVolei.add(sandFloor);
-    const voleiNet = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 }));
-    voleiNet.position.set(0, 1.6, 0); grpVolei.add(voleiNet);
+    const voleiNet = new THREE.Mesh(new THREE.PlaneGeometry(18, 3.0), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.7 }));
+    voleiNet.rotation.y = Math.PI / 2; voleiNet.position.set(0, 1.5, 0);
+    const vTop = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 18.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    vTop.position.set(0, 3.0, 0);
+    [-9.1, 9.1].forEach(pz => {
+      const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.3, 10), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      vp.position.set(0, 1.65, pz); grpVolei.add(vp);
+    });
+    grpVolei.add(voleiNet, vTop);
     const voleiBall = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x334155 }));
-    const voleiBand = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
-    voleiBall.add(voleiBand); grpVolei.add(voleiBall);
+    const vBand1 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.08, 8, 20), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    const vBand2 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.08, 8, 20), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    vBand2.rotation.y = Math.PI / 2;
+    voleiBall.add(vBand1, vBand2); grpVolei.add(voleiBall);
 
-    // ==================== LUVAS / RAQUETES 3D ====================
+    // ==================== LUVAS E RAQUETES 3D ====================
+    function criarRaquete(cor) {
+      const g = new THREE.Group();
+      const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      cabo.position.y = -0.6;
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.08, 10, 22), new THREE.MeshStandardMaterial({ color: cor }));
+      aro.scale.set(0.85, 1.15, 1); aro.position.y = 0.45;
+      const rede = new THREE.Mesh(new THREE.CircleGeometry(0.56, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.5 }));
+      rede.scale.set(0.85, 1.15, 1); rede.position.y = 0.45;
+      g.add(cabo, aro, rede);
+      return g;
+    }
+
     const gP1L = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0x00d4ff, emissive: 0x005577 }));
     const gP1R = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x004466 }));
     const gP2L = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0x701a75 }));
     const gP2R = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x581c87 }));
+    const raq1 = criarRaquete(0x0ea5e9);
+    const raq2 = criarRaquete(0xa855f7);
     const handsGrp = new THREE.Group();
-    handsGrp.add(gP1L, gP1R, gP2L, gP2R);
+    handsGrp.add(gP1L, gP1R, gP2L, gP2R, raq1, raq2);
     scene.add(handsGrp);
 
     // ==================== CURSOR DE MÃO NO MENU ====================
@@ -434,6 +568,16 @@
       document.getElementById('btn1P').classList.remove('active');
     });
 
+    [0, 1, 2].forEach(idx => {
+      document.getElementById(`btnChar${idx}`).addEventListener('click', () => {
+        charSelecionado = idx;
+        [0, 1, 2].forEach(k => {
+          document.getElementById(`btnChar${k}`).className = k === idx ? `toggleBtn charActive${k}` : 'toggleBtn';
+        });
+        recriarPersonagens();
+      });
+    });
+
     function showToast(txt, col = '#ffe066') {
       elToast.textContent = txt; elToast.style.color = col; elToast.style.opacity = '1';
       clearTimeout(showToast._t); showToast._t = setTimeout(() => { elToast.style.opacity = '0'; }, 600);
@@ -446,7 +590,11 @@
       grpTenis.visible = (modo === 'tenis');
       grpVolei.visible = (modo === 'volei');
       handsGrp.visible = (modo !== 'corrida' && modo !== 'menu');
-      gP2L.visible = gP2R.visible = (numJogadores === 2);
+      const ehTenis = (modo === 'tenis');
+      raq1.visible = ehTenis;
+      raq2.visible = ehTenis && numJogadores === 2;
+      gP1L.visible = gP1R.visible = !ehTenis;
+      gP2L.visible = gP2R.visible = !ehTenis && numJogadores === 2;
       kid2.group.visible = (numJogadores === 2);
 
       if (modo === 'corrida' || modo === 'menu') {
@@ -464,7 +612,7 @@
       }
     }
 
-    function abrirMenu(t = 'CENTRAL KINECT 3D', s = 'Escolha o número de jogadores e o jogo!') {
+    function abrirMenu(t = 'CENTRAL KINECT 3D', s = 'Escolha o modo, seu personagem e o jogo!') {
       modo = 'menu'; elHud.classList.add('hidden'); elOverlay.classList.remove('hidden');
       elTitulo.textContent = t; elSub.textContent = s; updateVisibility();
     }
@@ -494,7 +642,7 @@
       if (modo === 'corrida') {
         elHudL.innerHTML = `<span class="p1Text">P1: ${Math.floor(p1.score)}</span> ${'❤️'.repeat(Math.max(0, p1.lives))}`;
         elHudC.textContent = 'CORRIDA 3D';
-        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.floor(p2.score)}</span> ${'❤️'.repeat(Math.max(0, p2.lives))}` : '1 JOGADOR';
+        elHudR.innerHTML = numJogadores === 2 ? `<span class="p2Text">P2: ${Math.floor(p2.score)}</span> ${'❤️'.repeat(Math.max(0, p2.lives))}` : PERSONAGENS[charSelecionado].nome.toUpperCase();
       } else if (modo === 'boxe') {
         elHudL.innerHTML = `<span class="p1Text">P1: ${Math.max(0, Math.floor(p1.hp))}%</span>`;
         elHudC.textContent = 'BOXE 3D';
@@ -525,7 +673,11 @@
       } else if (type === 'high') {
         const g = new THREE.Group();
         const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xffd60a }));
-        bar.position.y = 2.6; g.add(bar); g.position.set(LANE_X[obsLane], 0, -85); mesh = g;
+        bar.position.y = 2.6;
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.0, 0.2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        pL.position.set(-1.1, 1.5, 0);
+        const pR = pL.clone(); pR.position.x = 1.1;
+        g.add(bar, pL, pR); g.position.set(LANE_X[obsLane], 0, -85); mesh = g;
       } else {
         mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xb8860b }));
         mesh.position.set(LANE_X[obsLane], 1.6, -85);
@@ -536,14 +688,15 @@
 
     function spawnTarget() {
       const dourado = Math.random() < 0.25;
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(dourado ? 0.6 : 0.85, dourado ? 0.6 : 0.85, 0.25, 18),
-        new THREE.MeshStandardMaterial({ color: dourado ? 0xffd60a : 0xff477e, emissive: dourado ? 0x996600 : 0x590d22 })
-      );
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.set((Math.random() - 0.5) * 10, 1.4 + Math.random() * 4.0, -1);
-      grpAlvos.add(mesh);
-      targets.push({ mesh, pontos: dourado ? 20 : 10, vida: 3.2 });
+      const g = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(dourado ? 0.65 : 0.9, dourado ? 0.65 : 0.9, 0.2, 22), new THREE.MeshStandardMaterial({ color: dourado ? 0xffd60a : 0xef4444 }));
+      const mid = new THREE.Mesh(new THREE.CylinderGeometry(dourado ? 0.42 : 0.58, dourado ? 0.42 : 0.58, 0.22, 20), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(dourado ? 0.2 : 0.28, dourado ? 0.2 : 0.28, 0.24, 18), new THREE.MeshStandardMaterial({ color: dourado ? 0xf97316 : 0xef4444 }));
+      g.add(outer, mid, inner);
+      g.rotation.x = Math.PI / 2;
+      g.position.set((Math.random() - 0.5) * 10, 1.4 + Math.random() * 4.0, -1);
+      grpAlvos.add(g);
+      targets.push({ mesh: g, pontos: dourado ? 20 : 10, vida: 3.2 });
     }
 
     window.addEventListener('keydown', (e) => {
@@ -567,7 +720,7 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } });
         video.srcObject = stream;
-        await new Promise(r => video.onloadedmetadata = r);
+        await video.play();
         const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm');
         poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
           baseOptions: {
@@ -581,7 +734,7 @@
         elStatus.textContent = 'Pronto! Aponte a mão para um jogo ou clique com o mouse.';
       } catch (e) {
         btns.forEach(b => b.disabled = false);
-        elStatus.textContent = 'Câmera não encontrada — use o teclado na Corrida 3D.';
+        elStatus.textContent = 'Câmera indisponível — use o teclado na Corrida 3D.';
       }
     }
     initAI();
@@ -632,6 +785,8 @@
       gP1R.position.set(pData[0].r.x, pData[0].r.y, 0.5);
       gP2L.position.set(pData[1].l.x, pData[1].l.y, 0.5);
       gP2R.position.set(pData[1].r.x, pData[1].r.y, 0.5);
+      raq1.position.set(pData[0].r.x, pData[0].r.y, 0.6);
+      raq2.position.set(pData[1].r.x, pData[1].r.y, 0.6);
 
       [[kid1, pData[0], 0], [kid2, pData[1], 1]].forEach(([k, p, i]) => {
         const off = numJogadores === 2 ? (i === 0 ? -0.55 : 0.55) : 0;
@@ -642,12 +797,13 @@
         k.legL.rotation.x = Math.sin(t) * 0.7; k.legR.rotation.x = -Math.sin(t) * 0.7;
         k.armL.rotation.x = -Math.sin(t) * 0.6; k.armR.rotation.x = Math.sin(t) * 0.6;
         if (p.flash > 0) { p.flash -= dt; k.matCamisa.color.setHex(0xffffff); }
-        else k.matCamisa.color.setHex(i === 0 ? 0x0ea5e9 : 0xa855f7);
+        else k.matCamisa.color.setHex(k.corOriginal);
       });
 
       if (modo === 'corrida') {
         speed = Math.min(40, speed + dt * 0.4);
         stripes.forEach(s => { s.position.z += speed * dt; if (s.position.z > 12) s.position.z -= 120; });
+        trees.forEach(tr => { tr.position.z += speed * dt; if (tr.position.z > 12) tr.position.z -= 120; });
         spawnTimer -= dt;
         if (spawnTimer <= 0) { spawnObstacle(); spawnTimer = Math.max(0.7, 1.45 - (speed - 20) * 0.03); }
         for (let i = 0; i < numJogadores; i++) pData[i].score += dt * 10;
@@ -683,12 +839,17 @@
         if (numJogadores === 1) {
           roboTimer -= dt;
           matRobo.color.setHex(roboState === 'prep' ? 0xfacc15 : 0xef4444);
-          if (roboState === 'idle' && roboTimer <= 0) { roboState = 'prep'; roboTimer = 1.0; showToast('CUIDADO!', '#facc15'); }
-          else if (roboState === 'prep' && roboTimer <= 0) {
-            roboState = 'punch'; roboTimer = 0.45;
+          robo.position.y = Math.sin(now * 0.005) * 0.1;
+          if (roboState === 'idle' && roboTimer <= 0) {
+            roboState = 'prep'; roboTimer = 1.0; roboGloveR.position.set(1.8, 2.9, 0.3);
+            showToast('CUIDADO!', '#facc15');
+          } else if (roboState === 'prep' && roboTimer <= 0) {
+            roboState = 'punch'; roboTimer = 0.45; roboGloveR.position.set(0.2, 2.6, 4.2);
             if (pData[0].posture === 'duck') showToast('ESQUIVOU!', '#4ade80');
             else { pData[0].hp -= 12; somBateu(); showToast('OPS!', '#ff5b6e'); tremerCamera(0.18); }
-          } else if (roboState === 'punch' && roboTimer <= 0) { roboState = 'idle'; roboTimer = 1.8; }
+          } else if (roboState === 'punch' && roboTimer <= 0) {
+            roboState = 'idle'; roboTimer = 1.8; roboGloveR.position.set(1.35, 2.55, 0.95);
+          }
 
           if (hitCd <= 0 && ((Math.hypot(pData[0].l.x, pData[0].l.y - 2.8) < 2.3 && pData[0].vl > 4.5) || (Math.hypot(pData[0].r.x, pData[0].r.y - 2.8) < 2.3 && pData[0].vr > 4.5))) {
             roboHp -= 12; hitCd = 0.35; somHit(); showToast('POW!', '#38bdf8');
@@ -728,12 +889,14 @@
         bPos.x += bVel.x * dt; bPos.y += bVel.y * dt; bPos.z += bVel.z * dt;
         if (bPos.y < 0.45) { bPos.y = 0.45; bVel.y = Math.abs(bVel.y) * 0.88; }
         if (Math.abs(bPos.x) > 7.5) bVel.x *= -1;
-        if (bPos.z < -10) { bPos.z = -10; bVel.z = Math.abs(bVel.z); bVel.x = (Math.random() - 0.5) * 5; }
+        if (bPos.z < -9.2) { bPos.z = -9.2; bVel.z = Math.abs(bVel.z); bVel.x = (Math.random() - 0.5) * 5; somBola(); }
         if (bPos.z > 6.5) { bPos.x = 0; bPos.y = 2.8; bPos.z = -8; bVel = { x: (Math.random() - 0.5) * 4, y: 2.5, z: 9.5 }; somBateu(); showToast('FORA!', '#ff5b6e'); }
+        tenisBot.group.position.x += (bPos.x - tenisBot.group.position.x) * Math.min(1, dt * 5);
+
         for (let j = 0; j < numJogadores; j++) {
           const p = pData[j];
-          const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.8 && Math.abs(bPos.z - 0.5) < 2.2;
-          const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.8 && Math.abs(bPos.z - 0.5) < 2.2;
+          const hitL = Math.hypot(p.l.x - bPos.x, p.l.y - bPos.y) < 1.9 && Math.abs(bPos.z - 0.6) < 2.2;
+          const hitR = Math.hypot(p.r.x - bPos.x, p.r.y - bPos.y) < 1.9 && Math.abs(bPos.z - 0.6) < 2.2;
           if ((hitL || hitR) && bVel.z > 0) {
             bVel.z = -11.5; bVel.y = 4.2; bVel.x = (Math.random() - 0.5) * 5;
             p.score += 10; somBola(); showToast(`P${j + 1} REBATEU!`, '#4ade80');
